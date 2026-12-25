@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Squishy Eye — Soft-Body Tonometry</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #231f20;
+      font-family: system-ui, -apple-system, sans-serif;
+      color: #f0ece6;
+    }
+
+    .controls {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 18px;
+      align-items: center;
+      padding: 10px 20px;
+      border-radius: 999px;
+      background: rgba(35, 31, 32, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(10px);
+      font-size: 13.5px;
+      z-index: 20;
+      user-select: none;
+      white-space: nowrap;
+      max-width: calc(100vw - 24px);
+      overflow-x: auto;
+    }
+
+    .controls label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .controls input[type="range"] {
+      width: 95px;
+    }
+
+    .readout {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      min-width: 28px;
+      text-align: right;
+      color: #9ec4b9;
+    }
+
+    .toggle-btn {
+      background: rgba(255, 255, 255, 0.14);
+      color: #f0ece6;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s ease;
+    }
+
+    .toggle-btn:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    .toggle-btn.active {
+      background: #4d7c6f;
+      border-color: #6ca394;
+    }
+
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      cursor: none;
+    }
+
+    /* Bottom-left transparency credit */
+    .credit {
+      position: fixed;
+      left: 16px;
+      bottom: 14px;
+      font-size: 11.5px;
+      color: rgba(240, 236, 230, 0.48);
+      z-index: 12;
+      user-select: none;
+      pointer-events: none;
+    }
+
+    /* Collapsible Physics Drawer */
+    .physics-panel {
+      position: fixed;
+      top: 76px;
+      right: 16px;
+      bottom: 16px;
+      width: 400px;
+      max-width: calc(100vw - 32px);
+      background: rgba(28, 25, 26, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      backdrop-filter: blur(14px);
+      padding: 20px 22px;
+      box-sizing: border-box;
+      overflow-y: auto;
+      z-index: 15;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      transform: translateX(calc(100% + 24px));
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+      line-height: 1.5;
+      font-size: 13.5px;
+    }
+
+    .physics-panel.open {
+      transform: translateX(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .physics-panel h2 {
+      margin: 0 0 8px 0;
+      font-size: 16px;
+      font-weight: 600;
+      color: #ffffff;
+    }
+
+    .physics-panel h3 {
+      margin: 18px 0 8px 0;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #9ec4b9;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 4px;
+    }
+
+    .physics-panel p {
+      margin: 0 0 10px 0;
+      color: #d6d0c8;
+    }
+
+    .live-params {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 10px 0 14px 0;
+    }
+
+    .param-chip {
+      background: rgba(77, 124, 111, 0.25);
+      border: 1px solid rgba(158, 196, 185, 0.35);
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #e4f2ee;
+    }
+
+    .param-chip.warn {
+      background: rgba(235, 64, 56, 0.28);
+      border-color: rgba(235, 64, 56, 0.7);
+      color: #ffd7d5;
+    }
+
+    .eq-block {
+      background: rgba(255, 255, 255, 0.05);
+      border-left: 3px solid #4d7c6f;
+      border-radius: 0 8px 8px 0;
+      padding: 10px 12px;
+      margin: 8px 0 14px 0;
+      overflow-x: auto;
+    }
+
+    .eq-title {
+      font-weight: 600;
+      color: #f7f3eb;
+      margin-bottom: 3px;
+    }
+
+    .eq-desc {
+      font-size: 12.5px;
+      color: #bfb8ae;
+      margin-bottom: 8px;
+    }
+
+    .schematic {
+      display: block;
+      width: 100%;
+      height: auto;
+      margin: 8px 0 10px 0;
+      background: rgba(0, 0, 0, 0.22);
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    math {
+      font-family: "Cambria Math", "STIX Two Math", "Times New Roman", serif;
+      font-size: 1.06em;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="controls">
+    <label>Rigidity <input id="rigidity" type="range" min="1.0" max="8.0" step="0.2" value="4.0"><span id="rigidity-label" class="readout">4.0</span></label>
+    <label>Nodes <input id="nodes-slider" type="range" min="20" max="100" step="1" value="100"><span id="nodes-label" class="readout">100</span></label>
+    <button id="physics-toggle" class="toggle-btn" type="button">Show Equations</button>
+    <a class="toggle-btn" href="https://github.com/louisonthorens/louisonthorens.github.io/blob/main/squishy-eye/squishy_eye.m" target="_blank" rel="noopener">MATLAB Code</a>
+  </div>
+
+  <div class="credit">Physics developed in MATLAB; cleaned, animated, and translated to JavaScript by Gemini.</div>
+
+  <aside id="physics-panel" class="physics-panel" aria-label="Physics model and equations">
+    <h2>How It Works</h2>
+    <p>
+      There is <strong>no hardcoded target circle</strong> pulling the nodes back. Instead, the round shape emerges naturally from an <strong>equilibrium between internal pressure</strong> (pushing outward to conserve the eye's area) and <strong>neighboring springs</strong> around the rim (surface tension pulling the loop tight).
+    </p>
+
+    <div class="live-params">
+      <span class="param-chip">N = <span id="val-n">100</span></span>
+      <span class="param-chip" id="chip-p">P/P<sub>0</sub> = <span id="val-p">1.00</span> / 1.20</span>
+      <span class="param-chip">k<sub>n</sub> = <span id="val-kn">30.86</span></span>
+    </div>
+
+    <h3>The Balance of Forces</h3>
+
+    <div class="eq-block">
+      <div class="eq-title">1. Internal Pressure (Outward Push)</div>
+      <div class="eq-desc">As the enclosed area <math><mi>A</mi></math> is compressed below <math><msub><mi>A</mi><mn>0</mn></msub></math>, internal pressure rises steeply, pushing every node outward along the local normal and reddening the sclera. If <math><mi>P</mi><mo>/</mo><msub><mi>P</mi><mn>0</mn></msub><mo>&ge;</mo><mn>1.20</mn></math>, the probe automatically retracts.</div>
+      <svg class="schematic" viewBox="0 0 320 96" aria-label="Internal pressure schematic">
+        <defs>
+          <marker id="arr-p" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#ff9f68"/>
+          </marker>
+          <marker id="arr-p-sub" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="rgba(255, 159, 104, 0.65)"/>
+          </marker>
+        </defs>
+        <path d="M 35 88 L 65 64 L 160 44 L 255 64 L 285 88 Z" fill="rgba(158, 196, 185, 0.14)"/>
+        <text x="160" y="83" fill="#9ec4b9" font-size="11" text-anchor="middle" font-style="italic">Inside (Area A)</text>
+        <line x1="65" y1="64" x2="255" y2="64" stroke="rgba(255,255,255,0.28)" stroke-dasharray="4 4" stroke-width="1.2"/>
+        <polyline points="65,64 160,44 255,64" fill="none" stroke="#9ec4b9" stroke-width="2"/>
+        <line x1="112" y1="54" x2="107" y2="33" stroke="rgba(255, 159, 104, 0.65)" stroke-width="1.5" marker-end="url(#arr-p-sub)"/>
+        <line x1="208" y1="54" x2="213" y2="33" stroke="rgba(255, 159, 104, 0.65)" stroke-width="1.5" marker-end="url(#arr-p-sub)"/>
+        <line x1="160" y1="44" x2="160" y2="12" stroke="#ff9f68" stroke-width="2.4" marker-end="url(#arr-p)"/>
+        <text x="168" y="22" fill="#ff9f68" font-size="11.5" font-weight="600">F_pressure</text>
+        <text x="206" y="75" fill="rgba(255,255,255,0.45)" font-size="9.5">⊥ chord</text>
+        <circle cx="65" cy="64" r="4" fill="#6ca394" stroke="#1a1818" stroke-width="1.2"/>
+        <circle cx="160" cy="44" r="4.8" fill="#f7f3eb" stroke="#1a1818" stroke-width="1.2"/>
+        <circle cx="255" cy="64" r="4" fill="#6ca394" stroke="#1a1818" stroke-width="1.2"/>
+        <text x="54" y="56" fill="#d6d0c8" font-size="10.5" text-anchor="end">i−1</text>
+        <text x="168" y="42" fill="#ffffff" font-size="11" font-weight="600">i</text>
+        <text x="266" y="56" fill="#d6d0c8" font-size="10.5">i+1</text>
+      </svg>
+      <math display="block">
+        <mi>P</mi><mo>(</mo><mi>A</mi><mo>)</mo>
+        <mo>=</mo>
+        <msub><mi>P</mi><mn>0</mn></msub>
+        <msup>
+          <mrow><mo>(</mo><mfrac><msub><mi>A</mi><mn>0</mn></msub><mi>A</mi></mfrac><mo>)</mo></mrow>
+          <mn>4</mn>
+        </msup>
+        <mo>,</mo>
+        <mspace width="0.8em"/>
+        <msub><mi mathvariant="bold">F</mi><mtext>pressure</mtext></msub>
+        <mo>=</mo>
+        <mi>P</mi><mo>(</mo><mi>A</mi><mo>)</mo>
+        <mspace width="0.15em"/>
+        <msub><mo>&nabla;</mo><msub><mi mathvariant="bold">r</mi><mi>i</mi></msub></msub><mi>A</mi>
+      </math>
+    </div>
+
+    <div class="eq-block">
+      <div class="eq-title">2. Neighboring Springs (Surface Tension)</div>
+      <div class="eq-desc">Each node is pulled toward its two immediate neighbors. Because a circle minimizes perimeter for a fixed area, these springs naturally round the eye back out.</div>
+      <svg class="schematic" viewBox="0 0 320 92" aria-label="Neighboring springs schematic">
+        <defs>
+          <marker id="arr-n" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#7fd1b9"/>
+          </marker>
+        </defs>
+        <line x1="65" y1="30" x2="255" y2="30" stroke="rgba(255,255,255,0.28)" stroke-dasharray="4 4" stroke-width="1.2"/>
+        <circle cx="160" cy="30" r="3" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1.3"/>
+        <text x="160" y="19" fill="rgba(255,255,255,0.6)" font-size="10" text-anchor="middle">midpoint</text>
+        <polyline points="65,30 82,36 88,46 100,40 108,54 120,48 128,62 140,56 146,66 160,72" fill="none" stroke="#9ec4b9" stroke-width="1.6"/>
+        <polyline points="160,72 174,66 180,56 192,62 200,48 212,54 220,40 232,46 238,36 255,30" fill="none" stroke="#9ec4b9" stroke-width="1.6"/>
+        <line x1="160" y1="72" x2="160" y2="38" stroke="#7fd1b9" stroke-width="2.4" marker-end="url(#arr-n)"/>
+        <text x="169" y="54" fill="#7fd1b9" font-size="11.5" font-weight="600">F_neighbor</text>
+        <circle cx="65" cy="30" r="4" fill="#6ca394" stroke="#1a1818" stroke-width="1.2"/>
+        <circle cx="160" cy="72" r="4.8" fill="#f7f3eb" stroke="#1a1818" stroke-width="1.2"/>
+        <circle cx="255" cy="30" r="4" fill="#6ca394" stroke="#1a1818" stroke-width="1.2"/>
+        <text x="54" y="34" fill="#d6d0c8" font-size="10.5" text-anchor="end">i−1</text>
+        <text x="160" y="86" fill="#ffffff" font-size="11" font-weight="600" text-anchor="middle">i</text>
+        <text x="266" y="34" fill="#d6d0c8" font-size="10.5">i+1</text>
+      </svg>
+      <math display="block">
+        <msub><mi mathvariant="bold">F</mi><mtext>neighbor</mtext></msub>
+        <mo>=</mo>
+        <msub><mi>k</mi><mi>n</mi></msub>
+        <mo>(</mo>
+        <msub><mi mathvariant="bold">r</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub>
+        <mo>+</mo>
+        <msub><mi mathvariant="bold">r</mi><mrow><mi>i</mi><mo>&minus;</mo><mn>1</mn></mrow></msub>
+        <mo>&minus;</mo>
+        <mn>2</mn><msub><mi mathvariant="bold">r</mi><mi>i</mi></msub>
+        <mo>)</mo>
+      </math>
+      <div class="eq-desc" style="margin: 8px 0 0 0;">At equilibrium, <math><msub><mi>P</mi><mn>0</mn></msub><mo>=</mo><mn>2</mn><msub><mi>k</mi><mi>n</mi></msub><mi>tan</mi><mo>(</mo><mi>&pi;</mi><mo>/</mo><mi>N</mi><mo>)</mo></math> balances the tension exactly.</div>
+    </div>
+
+    <div class="eq-block">
+      <div class="eq-title">3. Tonometer Probe (Exact Single-Point Contact)</div>
+      <div class="eq-desc">Clicking extends the probe toward the center. Only the single touched edge (<math><mi>i</mi><mo>,</mo><mi>i</mi><mo>+</mo><mn>1</mn></math>) receives the inward load <math><msub><mi>F</mi><mtext>tip</mtext></msub></math>, split by contact fraction <math><mi>u</mi><mo>&isin;</mo><mo>[</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>]</mo></math>. The rest of the dent propagates purely through the springs and pressure.</div>
+      <svg class="schematic" viewBox="0 0 320 94" aria-label="Exact single-point tonometer contact schematic">
+        <defs>
+          <marker id="arr-k" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#ff6e5f"/>
+          </marker>
+        </defs>
+        <path d="M 186 8 L 166 28 L 166 66 L 186 86 L 312 86 L 312 8 Z" fill="rgba(158, 196, 185, 0.13)"/>
+        <text x="274" y="80" fill="#9ec4b9" font-size="10.5" text-anchor="middle" font-style="italic">Eye</text>
+        <!-- Straight polygon boundary edges -->
+        <polyline points="186,8 166,28 166,66 186,86" fill="none" stroke="#9ec4b9" stroke-width="2"/>
+        <!-- Highlighted touched edge -->
+        <line x1="166" y1="28" x2="166" y2="66" stroke="#8ce1ff" stroke-width="2.6"/>
+        <!-- White tonometer probe touching edge at fraction u -->
+        <rect x="64" y="38.5" width="16" height="9" rx="3" fill="rgba(220,226,232,0.9)" stroke="#1a1818" stroke-width="1.1"/>
+        <line x1="80" y1="43" x2="154" y2="43" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+        <polygon points="161,43 151,37.5 153.5,43 151,48.5" fill="#ffffff" stroke="#1a1818" stroke-width="0.9"/>
+        <text x="110" y="31" fill="#ffffff" font-size="10.5" text-anchor="middle">probe (û)</text>
+        <!-- Point contact marker -->
+        <circle cx="166" cy="43" r="3.4" fill="#8ce1ff"/>
+        <!-- Force split onto the two edge endpoints -->
+        <line x1="166" y1="28" x2="216" y2="28" stroke="#ff6e5f" stroke-width="2.2" marker-end="url(#arr-k)"/>
+        <line x1="166" y1="66" x2="200" y2="66" stroke="#ff6e5f" stroke-width="1.7" marker-end="url(#arr-k)"/>
+        <circle cx="166" cy="28" r="4.2" fill="#f7f3eb" stroke="#1a1818" stroke-width="1.2"/>
+        <circle cx="166" cy="66" r="4.2" fill="#f7f3eb" stroke="#1a1818" stroke-width="1.2"/>
+        <text x="222" y="32" fill="#ff6e5f" font-size="10.5" font-weight="600">(1−u) F_tip</text>
+        <text x="206" y="70" fill="#ff6e5f" font-size="10.5" font-weight="600">u F_tip</text>
+        <text x="155" y="25" fill="#d6d0c8" font-size="10" text-anchor="end">i</text>
+        <text x="155" y="71" fill="#d6d0c8" font-size="10" text-anchor="end">i+1</text>
+      </svg>
+      <math display="block">
+        <msub><mi>F</mi><mtext>tip</mtext></msub>
+        <mo>=</mo>
+        <msub><mi>F</mi><mtext>probe</mtext></msub>
+        <mfrac><mi>N</mi><mn>36</mn></mfrac>
+        <mi>&delta;</mi>
+        <mo>,</mo>
+        <mspace width="0.8em"/>
+        <mi>&delta;</mi><mo>&gt;</mo><mn>0</mn>
+      </math>
+    </div>
+
+    <h3>Fixed Center &amp; Motion</h3>
+
+    <div class="eq-block">
+      <div class="eq-title">Damped Substeps + Center Constraint</div>
+      <div class="eq-desc">Forces update velocity with damping (<math><mi>&gamma;</mi><mo>=</mo><mn>0.80</mn></math> per frame) using adaptive substeps so the physics stays stable across <math><mi>N</mi><mo>=</mo><mn>20</mn><mo>&hellip;</mo><mn>100</mn></math>. After each step, any center-of-mass drift is subtracted so the eye stays anchored in place:</div>
+      <math display="block">
+        <msub><mi mathvariant="bold">r</mi><mi>i</mi></msub>
+        <mo>&larr;</mo>
+        <msub><mi mathvariant="bold">r</mi><mi>i</mi></msub>
+        <mo>+</mo>
+        <mo>(</mo><mi mathvariant="bold">c</mi><mo>&minus;</mo><msub><mi mathvariant="bold">r</mi><mtext>COM</mtext></msub><mo>)</mo>
+      </math>
+    </div>
+
+    <p style="font-size: 12.5px; color: #bfb8ae;">
+      <strong>Visual overlay:</strong> Teal dots show the <span id="overlay-n">100</span> mass nodes connected by neighbor springs, and the crosshair marks the fixed center.
+    </p>
+  </aside>
+
+  <canvas id="eye-canvas"></canvas>
+
+  <script>
+    const canvas = document.getElementById("eye-canvas");
+    const ctx = canvas.getContext("2d");
+
+    const rigidityInput = document.getElementById("rigidity");
+    const rigidityLabel = document.getElementById("rigidity-label");
+    const nodesInput = document.getElementById("nodes-slider");
+    const nodesLabel = document.getElementById("nodes-label");
+
+    const valN = document.getElementById("val-n");
+    const valP = document.getElementById("val-p");
+    const chipP = document.getElementById("chip-p");
+    const valKn = document.getElementById("val-kn");
+    const overlayN = document.getElementById("overlay-n");
+
+    const physicsToggle = document.getElementById("physics-toggle");
+    const physicsPanel = document.getElementById("physics-panel");
+
+    let showPhysics = false;
+    physicsToggle.addEventListener("click", () => {
+      showPhysics = physicsPanel.classList.toggle("open");
+      physicsToggle.classList.toggle("active", showPhysics);
+      physicsToggle.textContent = showPhysics ? "Hide Equations" : "Show Equations";
+      targetCX = getTargetCX();
+    });
+
+    // Exact normalized MATLAB parameters (R = 1.0)
+    const R = 1.0;
+    const PROBE_FORCE = 2.0;
+    const GAMMA = 0.8;
+    const BASE_REACH = 0.1;
+    const EXTRA_REACH = 0.2;
+    const P_MAX_RATIO = 1.2;
+
+    // Sclera color endpoints (rest ivory -> max-pressure red)
+    const COLOR_WHITE = [247, 243, 235]; // [0.97 0.95 0.92]
+    const COLOR_RED   = [235,  64,  56]; // [0.92 0.25 0.22]
+
+    let numNodes = parseInt(nodesInput.value, 10); // default 100
+    let CX = window.innerWidth / 2;
+    let targetCX = CX;
+    let CY = window.innerHeight / 2;
+    let RADIUS = Math.min(window.innerWidth, window.innerHeight) * 0.34;
+    let A0 = 0.5 * numNodes * R * R * Math.sin((2 * Math.PI) / numNodes);
+
+    // Nodes are stored in normalized units (R = 1.0, center at (0, 0))
+    let nodes = [];
+    let veins = [];
+
+    const mouse = { x: CX + RADIUS * 1.8, y: CY, active: false, down: false, angle: Math.PI, ext: 0, overUI: false };
+    const iris = { x: 0, y: 0, pupilR: 0.18 * R };
+
+    function getTargetCX() {
+      if (showPhysics && window.innerWidth > 720) {
+        const panelSpace = Math.min(416, window.innerWidth * 0.45);
+        return (canvas.width - panelSpace) / 2;
+      }
+      return canvas.width / 2;
+    }
+
+    function rebuildRing(nCount) {
+      numNodes = nCount;
+      nodesLabel.textContent = numNodes;
+      valN.textContent = numNodes;
+      overlayN.textContent = numNodes;
+
+      A0 = 0.5 * numNodes * R * R * Math.sin((2 * Math.PI) / numNodes);
+
+      nodes = [];
+      for (let i = 0; i < numNodes; i++) {
+        const a = (i / numNodes) * Math.PI * 2;
+        nodes.push({
+          x: R * Math.cos(a),
+          y: R * Math.sin(a),
+          vx: 0,
+          vy: 0,
+        });
+      }
+
+      // Distribute 9 subtle capillaries evenly around the ring
+      veins = [];
+      const veinCount = 9;
+      for (let k = 0; k < veinCount; k++) {
+        veins.push({
+          nodeIdx: Math.floor((k / veinCount) * numNodes),
+          length: 0.24 + Math.random() * 0.18,
+          bend: (Math.random() - 0.5) * 0.16,
+        });
+      }
+    }
+
+    function initGeometry() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      targetCX = getTargetCX();
+      CX = targetCX;
+      CY = canvas.height / 2;
+      RADIUS = Math.min(canvas.width, canvas.height) * 0.34;
+      iris.x = 0;
+      iris.y = 0;
+      rebuildRing(numNodes);
+    }
+
+    initGeometry();
+    window.addEventListener("resize", initGeometry);
+    nodesInput.addEventListener("input", () => {
+      rebuildRing(parseInt(nodesInput.value, 10));
+    });
+    rigidityInput.addEventListener("input", () => {
+      rigidityLabel.textContent = parseFloat(rigidityInput.value).toFixed(1);
+    });
+
+    function updateMouse(e) {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+      mouse.active = true;
+      mouse.overUI = e.target !== canvas;
+    }
+
+    window.addEventListener("mousemove", updateMouse);
+    canvas.addEventListener("mousedown", (e) => { updateMouse(e); mouse.down = true; });
+    window.addEventListener("mouseup", () => { mouse.down = false; });
+    document.addEventListener("mouseleave", () => { mouse.active = false; mouse.down = false; });
+
+    // Ray from (0, 0) along unit vector (ox, oy) intersected with normalized polygon edges
+    function boundaryRadiusAlongRay(ox, oy) {
+      let maxT = R;
+      let hitIdx = -1;
+      let hitU = 0;
+      let found = false;
+
+      for (let i = 0; i < numNodes; i++) {
+        const a = nodes[i];
+        const b = nodes[(i + 1) % numNodes];
+        const sx = b.x - a.x;
+        const sy = b.y - a.y;
+        const denom = ox * sy - oy * sx;
+        if (Math.abs(denom) < 1e-8) continue;
+
+        const t = (a.x * sy - a.y * sx) / denom;
+        const u = (a.x * oy - a.y * ox) / denom;
+
+        if (t > 0 && u >= -1e-4 && u <= 1 + 1e-4) {
+          if (!found || t > maxT) {
+            maxT = t;
+            hitIdx = i;
+            hitU = Math.min(Math.max(u, 0), 1);
+            found = true;
+          }
+        }
+      }
+      return { maxT, hitIdx, hitU };
+    }
+
+    function drawEyePath() {
+      ctx.beginPath();
+      for (let i = 0; i < numNodes; i++) {
+        const sx = CX + nodes[i].x * RADIUS;
+        const sy = CY + nodes[i].y * RADIUS;
+        if (i === 0) ctx.moveTo(sx, sy);
+        else ctx.lineTo(sx, sy);
+      }
+      ctx.closePath();
+    }
+
+    function drawPhysicsOverlay() {
+      ctx.save();
+
+      // Neighbor spring links around the rim
+      drawEyePath();
+      ctx.strokeStyle = "rgba(77, 124, 111, 0.85)";
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // Boundary mass nodes
+      const dotR = numNodes > 65 ? 2.8 : 3.8;
+      for (const n of nodes) {
+        ctx.beginPath();
+        ctx.arc(CX + n.x * RADIUS, CY + n.y * RADIUS, dotR, 0, Math.PI * 2);
+        ctx.fillStyle = "#6ca394";
+        ctx.fill();
+        ctx.strokeStyle = "#1a1818";
+        ctx.lineWidth = 1.0;
+        ctx.stroke();
+      }
+
+      // Fixed eye center crosshair
+      ctx.strokeStyle = "rgba(255, 195, 115, 0.85)";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(CX - 8, CY);
+      ctx.lineTo(CX + 8, CY);
+      ctx.moveTo(CX, CY - 8);
+      ctx.lineTo(CX, CY + 8);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function animate() {
+      // Smoothly shift the eye center left when the equations panel opens
+      CX += (targetCX - CX) * 0.12;
+
+      const rigidity = parseFloat(rigidityInput.value);
+
+      // Derived equilibrium constants (exact MATLAB equations)
+      const kN = rigidity * Math.pow(numNodes / 36, 2);
+      const P0 = 2.0 * kN * Math.tan(Math.PI / numNodes);
+      const substeps = Math.max(6, Math.ceil(Math.sqrt((5.0 * kN) / 0.30)));
+      const dt = 1.0 / substeps;
+      const damp = Math.pow(GAMMA, dt);
+
+      // Normalized mouse coordinates relative to eye center
+      const mx = (mouse.x - CX) / RADIUS;
+      const my = (mouse.y - CY) / RADIUS;
+      const distToEye = Math.hypot(mx, my);
+      if (distToEye > 1e-3) {
+        mouse.angle = Math.atan2(-my, -mx);
+      }
+      const ox = -Math.cos(mouse.angle); // unit vector from center toward probe
+      const oy = -Math.sin(mouse.angle);
+
+      // Smooth probe extension on click
+      const targetExt = mouse.down ? 1.0 : 0.0;
+      mouse.ext += (targetExt - mouse.ext) * 0.28;
+      const shaftLen = BASE_REACH + mouse.ext * EXTRA_REACH;
+
+      // Exact single-point ray-polygon intersection
+      const hit = boundaryRadiusAlongRay(ox, oy);
+      const rawTipDist = distToEye - shaftLen;
+      const penetration = Math.max(0, hit.maxT - rawTipDist);
+      let isPoking = mouse.active && !mouse.overUI && mouse.down && penetration > 0 && hit.hitIdx >= 0;
+
+      let pressureRatio = 1.0;
+
+      // --- Physics substeps ---
+      for (let s = 0; s < substeps; s++) {
+        // 1. Exact shoelace polygon area
+        let area = 0;
+        for (let i = 0; i < numNodes; i++) {
+          const j = (i + 1) % numNodes;
+          area += nodes[i].x * nodes[j].y - nodes[j].x * nodes[i].y;
+        }
+        area *= 0.5;
+        pressureRatio = Math.pow(A0 / Math.max(area, 0.15 * A0), 4);
+        const P = P0 * pressureRatio;
+
+        // Safety cutoff: stop poking if internal pressure exceeds limit
+        if (pressureRatio >= P_MAX_RATIO && isPoking) {
+          isPoking = false;
+          mouse.down = false;
+        }
+
+        const fxs = new Array(numNodes);
+        const fys = new Array(numNodes);
+
+        for (let i = 0; i < numNodes; i++) {
+          const curr = nodes[i];
+          const next = nodes[(i + 1) % numNodes];
+          const prev = nodes[(i - 1 + numNodes) % numNodes];
+
+          // 1. Internal pressure: P * grad_i(A)
+          let fx = 0.5 * P * (next.y - prev.y);
+          let fy = -0.5 * P * (next.x - prev.x);
+
+          // 2. Neighboring springs (surface tension)
+          fx += kN * (next.x + prev.x - 2 * curr.x);
+          fy += kN * (next.y + prev.y - 2 * curr.y);
+
+          fxs[i] = fx;
+          fys[i] = fy;
+        }
+
+        // 3. Exact single-point tonometer contact (only on the touched edge)
+        if (isPoking) {
+          const Ftip = PROBE_FORCE * (numNodes / 36) * penetration;
+          const iHit = hit.hitIdx;
+          const jHit = (iHit + 1) % numNodes;
+          fxs[iHit] -= ox * (1 - hit.hitU) * Ftip;
+          fys[iHit] -= oy * (1 - hit.hitU) * Ftip;
+          fxs[jHit] -= ox * hit.hitU * Ftip;
+          fys[jHit] -= oy * hit.hitU * Ftip;
+        }
+
+        // Semi-implicit Euler step + center-of-mass anchor at (0, 0)
+        let sumX = 0, sumY = 0, sumVx = 0, sumVy = 0;
+        for (let i = 0; i < numNodes; i++) {
+          const n = nodes[i];
+          n.vx = (n.vx + fxs[i] * dt) * damp;
+          n.vy = (n.vy + fys[i] * dt) * damp;
+          n.x += n.vx * dt;
+          n.y += n.vy * dt;
+          sumX += n.x;
+          sumY += n.y;
+          sumVx += n.vx;
+          sumVy += n.vy;
+        }
+
+        const meanX = sumX / numNodes;
+        const meanY = sumY / numNodes;
+        const meanVx = sumVx / numNodes;
+        const meanVy = sumVy / numNodes;
+        for (let i = 0; i < numNodes; i++) {
+          nodes[i].x -= meanX;
+          nodes[i].y -= meanY;
+          nodes[i].vx -= meanVx;
+          nodes[i].vy -= meanVy;
+        }
+      }
+
+      // Map internal pressure to sclera redness
+      const redFrac = Math.min(Math.max((pressureRatio - 1.0) / (P_MAX_RATIO - 1.0), 0), 1);
+      const rCol = Math.round((1 - redFrac) * COLOR_WHITE[0] + redFrac * COLOR_RED[0]);
+      const gCol = Math.round((1 - redFrac) * COLOR_WHITE[1] + redFrac * COLOR_RED[1]);
+      const bCol = Math.round((1 - redFrac) * COLOR_WHITE[2] + redFrac * COLOR_RED[2]);
+      const scleraFill = `rgb(${rCol}, ${gCol}, ${bCol})`;
+
+      // Update live readouts in the equations panel
+      valP.textContent = pressureRatio.toFixed(2);
+      chipP.classList.toggle("warn", redFrac > 0.65);
+      valKn.textContent = kN.toFixed(2);
+
+      // Iris tracks the cursor smoothly
+      const look = mouse.active ? Math.min(distToEye * 0.22, 0.36 * R) : 0;
+      iris.x += (ox * look - iris.x) * 0.16;
+      iris.y += (oy * look - iris.y) * 0.16;
+      const targetPupil = (0.18 + (isPoking ? 0.07 : 0)) * R;
+      iris.pupilR += (targetPupil - iris.pupilR) * 0.15;
+
+      // --- Render ---
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Sclera
+      drawEyePath();
+      ctx.fillStyle = scleraFill;
+      ctx.fill();
+
+      // Clip veins and iris inside the eyeball
+      ctx.save();
+      ctx.clip();
+
+      ctx.strokeStyle = `rgba(195, 70, 70, ${0.32 + 0.35 * redFrac})`;
+      ctx.lineWidth = Math.max(1.5, RADIUS * 0.012);
+      for (const v of veins) {
+        const n = nodes[v.nodeIdx];
+        const sx = CX + n.x * RADIUS;
+        const sy = CY + n.y * RADIUS;
+        const ex = sx + (CX - sx) * v.length;
+        const ey = sy + (CY - sy) * v.length;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.quadraticCurveTo((sx + ex) / 2 + v.bend * RADIUS, (sy + ey) / 2 - v.bend * RADIUS, ex, ey);
+        ctx.stroke();
+      }
+
+      // Iris
+      const irisScreenX = CX + iris.x * RADIUS;
+      const irisScreenY = CY + iris.y * RADIUS;
+      const irisR = 0.40 * RADIUS;
+
+      ctx.fillStyle = "#4d7c6f";
+      ctx.beginPath();
+      ctx.arc(irisScreenX, irisScreenY, irisR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#2d4f46";
+      ctx.lineWidth = Math.max(3, RADIUS * 0.025);
+      ctx.stroke();
+
+      // Pupil
+      ctx.fillStyle = "#111";
+      ctx.beginPath();
+      ctx.arc(irisScreenX, irisScreenY, iris.pupilR * RADIUS, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Specular highlight
+      ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+      ctx.beginPath();
+      ctx.arc(irisScreenX - irisR * 0.3, irisScreenY - irisR * 0.3, irisR * 0.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+
+      // Fleshy rim outline
+      drawEyePath();
+      ctx.strokeStyle = "rgba(180, 120, 115, 0.5)";
+      ctx.lineWidth = Math.max(4, RADIUS * 0.032);
+      ctx.stroke();
+
+      // Show boundary nodes, neighbor springs, and fixed center when panel is open
+      if (showPhysics) {
+        drawPhysicsOverlay();
+      }
+
+      // Tonometer probe cursor (clamped strictly outside deformed boundary)
+      if (mouse.active && !mouse.overUI) {
+        const updatedHit = boundaryRadiusAlongRay(ox, oy);
+        const clampedTip = Math.max(rawTipDist, updatedHit.maxT + 0.015);
+        const baseDist = clampedTip + shaftLen;
+        const drawBaseX = CX + ox * baseDist * RADIUS;
+        const drawBaseY = CY + oy * baseDist * RADIUS;
+        const shaftPx = shaftLen * RADIUS;
+
+        ctx.save();
+        ctx.translate(drawBaseX, drawBaseY);
+        ctx.rotate(mouse.angle);
+
+        // Subtle pressure halo at the probe tip while pressing into the eye
+        if (isPoking) {
+          ctx.beginPath();
+          ctx.arc(shaftPx, 0, 8 + mouse.ext * 6, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(140, 225, 255, ${0.28 * mouse.ext})`;
+          ctx.fill();
+        }
+
+        // Sensor collar behind pointer
+        ctx.fillStyle = "rgba(220, 226, 232, 0.9)";
+        ctx.strokeStyle = "rgba(20, 20, 22, 0.65)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(-14, -4.5, 15, 9, 3);
+        ctx.fill();
+        ctx.stroke();
+
+        // Extending white probe shaft
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.max(0, shaftPx - 5), 0);
+        ctx.stroke();
+
+        // Crisp white arrow tip pointing toward the eye
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = "rgba(20, 20, 22, 0.55)";
+        ctx.lineWidth = 1.0;
+        ctx.beginPath();
+        ctx.moveTo(shaftPx + 2, 0);
+        ctx.lineTo(shaftPx - 8, -5.5);
+        ctx.lineTo(shaftPx - 5.5, 0);
+        ctx.lineTo(shaftPx - 8, 5.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    requestAnimationFrame(animate);
+  </script>
+
+</body>
+</html>
