@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Louison Thorens</title>
-<meta name="description" content="Louison Thorens — soft matter and biophysics: cytoskeleton mechanics, granular media, porous media flow.">
+<meta name="description" content="Louison Thorens — soft matter and biophysics: quantitative imaging, physical modelling, microfluidics, and scientific computing.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -98,13 +98,13 @@ nav a:hover::after{ transform:scaleX(1); transform-origin:left; }
    LAYOUT
    ============================================================ */
 main{ max-width:880px; margin:0 auto; padding:0 24px 104px; position:relative; }
-section{ padding-top:60px; position:relative; z-index:1; }
+section{ padding-top:56px; position:relative; z-index:1; }
 
 h1{
   font-family:var(--serif); font-weight:700; font-size:clamp(32px,6.4vw,46px);
   line-height:1.12; letter-spacing:-.022em; margin:0 0 8px;
 }
-.subtitle{ color:var(--ink-soft); font-size:15.5px; margin:0 0 24px; line-height:1.5; }
+.subtitle{ color:var(--ink-soft); font-size:15.5px; margin:0 0 20px; line-height:1.5; }
 
 h2{
   font-family:var(--serif); font-weight:600; font-size:24px; letter-spacing:-.012em;
@@ -113,23 +113,46 @@ h2{
 h2::before{
   content:""; width:18px; height:2px; background:var(--accent-2); flex:none; border-radius:1px;
 }
-.rule{ height:1px; background:var(--rule); border:0; margin:12px 0 30px; }
+.rule{ height:1px; background:var(--rule); border:0; margin:12px 0 28px; }
 h3{ font-family:var(--sans); font-weight:600; font-size:16.5px; margin:0 0 7px; letter-spacing:-.005em; }
 p{ margin:0 0 16px; }
 
 a{ color:var(--accent); text-underline-offset:2px; text-decoration-thickness:1px; }
 .lede{
   font-family:var(--serif); font-size:20px; line-height:1.58; letter-spacing:-.005em;
-  margin-bottom:18px;
+  margin-bottom:14px;
+}
+.keywords{
+  font-size:14px; color:var(--ink-soft); line-height:1.6; margin-bottom:20px;
 }
 
-/* ---------- hero ---------- */
+/* ---------- hero & quick recruiter actions ---------- */
 .hero{
-  display:grid; grid-template-columns:1fr 250px; gap:44px; align-items:start;
-  padding:64px 0 8px; position:relative; z-index:1;
+  display:grid; grid-template-columns:1fr 240px; gap:44px; align-items:start;
+  padding:56px 0 8px; position:relative; z-index:1;
 }
+.hero-actions{
+  display:flex; flex-wrap:wrap; gap:9px; align-items:center; margin-top:4px;
+}
+.btn-primary{
+  display:inline-flex; align-items:center; gap:6px;
+  padding:7px 15px; border-radius:100px; text-decoration:none;
+  background:var(--accent); color:var(--bg); border:1px solid var(--accent);
+  font-size:13.5px; font-weight:500;
+  transition: opacity .2s, transform .2s;
+}
+.btn-primary:hover{ opacity:.88; transform:translateY(-1px); }
+.btn-secondary{
+  display:inline-flex; align-items:center; gap:6px;
+  padding:7px 14px; border-radius:100px; text-decoration:none;
+  background:var(--surface); color:var(--ink); border:1px solid var(--rule);
+  font-size:13.5px; font-weight:500;
+  transition: border-color .2s, color .2s, transform .2s;
+}
+.btn-secondary:hover{ border-color:var(--accent); color:var(--accent); transform:translateY(-1px); }
+
 .portrait{
-  width:250px; aspect-ratio:4/5; border-radius:4px;
+  width:240px; aspect-ratio:4/5; border-radius:4px;
   background:var(--surface); border:1px solid var(--rule);
   display:grid; place-items:center;
   color:var(--ink-faint); font-size:12.5px; text-align:center; padding:12px;
@@ -139,8 +162,49 @@ a{ color:var(--accent); text-underline-offset:2px; text-decoration-thickness:1px
 .portrait:hover{ transform:translateY(-3px); box-shadow:0 2px 4px rgba(0,0,0,.05), 0 14px 36px rgba(26,29,33,.10); }
 .portrait img{ width:100%; height:100%; object-fit:cover; }
 @media (max-width:660px){
-  .hero{ grid-template-columns:1fr; gap:24px; padding-top:48px; }
-  .portrait{ width:200px; }
+  .hero{ grid-template-columns:1fr; gap:24px; padding-top:44px; }
+  .portrait{ width:195px; }
+}
+
+/* ---------- interactive demos (top showcase) ---------- */
+.demo-card{
+  display:grid; grid-template-columns:230px 1fr; gap:26px; align-items:center;
+  padding:20px; border-radius:6px;
+  background:var(--surface); border:1px solid var(--rule);
+  transition: border-color .3s, box-shadow .35s, transform .35s;
+}
+.demo-card:hover{
+  border-color:var(--accent-2);
+  box-shadow:var(--shadow);
+  transform:translateY(-2px);
+}
+.demo-thumb{
+  display:block; text-decoration:none; border-radius:4px; overflow:hidden;
+  border:1px solid var(--rule); background:#231f20; aspect-ratio:4/3;
+  position:relative;
+}
+.demo-thumb svg{ width:100%; height:100%; display:block; }
+.demo-thumb::after{
+  content:"Launch simulation →";
+  position:absolute; left:0; right:0; bottom:0;
+  padding:6px 10px; font-size:11.5px; font-weight:500;
+  color:#fff; background:rgba(26,29,33,.82);
+  opacity:0; transform:translateY(100%);
+  transition: opacity .25s ease, transform .25s cubic-bezier(.4,0,.2,1);
+}
+.demo-thumb:hover::after{ opacity:1; transform:translateY(0); }
+.demo-body p{ color:var(--ink-soft); font-size:15px; margin:0 0 12px; }
+.demo-body p strong{ color:var(--ink); font-weight:500; }
+.badge-live{
+  display:inline-flex; align-items:center; gap:6px;
+  font-size:11px; letter-spacing:.08em; text-transform:uppercase;
+  color:var(--accent-2); font-weight:600; margin-bottom:6px;
+}
+.badge-live::before{
+  content:""; width:7px; height:7px; border-radius:50%; background:var(--accent-2);
+}
+@media (max-width:660px){
+  .demo-card{ grid-template-columns:1fr; gap:16px; }
 }
 
 /* ---------- projects ---------- */
@@ -150,7 +214,6 @@ a{ color:var(--accent); text-underline-offset:2px; text-decoration-thickness:1px
 }
 .project:first-of-type{ border-top:0; padding-top:6px; }
 
-/* clickable figure wrapper */
 .fig-link{ display:block; text-decoration:none; border-radius:4px; }
 .fig-link:focus-visible .fig{ outline:2px solid var(--accent); outline-offset:3px; }
 
@@ -162,7 +225,6 @@ a{ color:var(--accent); text-underline-offset:2px; text-decoration-thickness:1px
   transition: transform .4s cubic-bezier(.4,0,.2,1), box-shadow .4s, border-color .3s;
 }
 .fig-link .fig{ cursor:pointer; }
-/* faint dot-grid so empty placeholders still read as "grains" */
 .fig::before{
   content:""; position:absolute; inset:0;
   background-image: radial-gradient(circle, var(--rule) 1.2px, transparent 1.2px);
@@ -173,7 +235,6 @@ a{ color:var(--accent); text-underline-offset:2px; text-decoration-thickness:1px
   transform:translateY(-3px); border-color:var(--accent-2);
   box-shadow:0 2px 4px rgba(0,0,0,.04), 0 14px 32px rgba(26,29,33,.09);
 }
-/* "view" overlay on hover */
 .fig-link .fig::after{
   content:attr(data-cue);
   position:absolute; left:0; right:0; bottom:0; z-index:3;
@@ -198,6 +259,10 @@ a{ color:var(--accent); text-underline-offset:2px; text-decoration-thickness:1px
   transition: border-color .25s, color .25s, background-color .25s;
 }
 .pill:hover{ border-color:var(--accent); color:var(--accent); background:var(--surface); }
+.pill-accent{
+  border-color:var(--accent-2); color:var(--accent-2); font-weight:500;
+}
+.pill-accent:hover{ background:var(--accent-2); color:var(--bg); border-color:var(--accent-2); }
 @media (max-width:660px){ .project{ grid-template-columns:1fr; gap:18px; } }
 
 /* ---------- publications ---------- */
@@ -291,13 +356,14 @@ footer{
 @media (prefers-reduced-motion: reduce){
   .js .reveal{ opacity:1; transform:none; }
   .fig-link .fig::after,
-  .out-link .out-fig::after{ transition:none; }
+  .out-link .out-fig::after,
+  .demo-thumb::after{ transition:none; }
 }
 
 @media (max-width:560px){
   main{ padding:0 20px 80px; }
-  .nav-links{ gap:15px; font-size:13.5px; }
-  .nav-right{ gap:14px; }
+  .nav-links{ gap:13px; font-size:13px; }
+  .nav-right{ gap:12px; }
   .lede{ font-size:18.5px; }
 }
 </style>
@@ -309,6 +375,7 @@ footer{
     <span class="nav-name">Louison Thorens</span>
     <div class="nav-right">
       <div class="nav-links">
+        <a href="#demos">Demos</a>
         <a href="#work">Work</a>
         <a href="#publications">Publications</a>
         <a href="#outreach">Outreach</a>
@@ -325,20 +392,28 @@ footer{
     <div>
       <h1>Louison Thorens</h1>
       <p class="subtitle">
-        Postdoctoral fellow,<br>
-        Liao Lab, Department of Physics and Institute for
-        Mechanobiology, Northeastern University
+        Experimental Physicist &amp; Biophysicist · Postdoctoral Fellow,<br>
+        Northeastern University, Boston
       </p>
       <p class="lede">
-        I am an experimental soft matter physicist and biophysicist, resolving the dynamics
-        of individual elements to describe emerging macroscale mechanisms.
+        I combine quantitative imaging, custom instrumentation, and physical modelling to
+        resolve microscale dynamics and explain emerging macroscale mechanics.
       </p>
       <p class="keywords">
-        Cytoskeletal mechanics &middot; neuronal branching &middot; <em>in vivo</em> imaging
-        &middot; complex fluids &middot; microfluidics &middot;
-        granular media &middot; flow in porous media &middot; simulation
-        &middot; modelling
+        Quantitative imaging &middot; deep-learning analysis &middot; physical modelling
+        &middot; microfluidics &middot; soft matter &amp; biophysics &middot;
+        MATLAB &amp; Python
       </p>
+      <div class="hero-actions">
+        <a class="btn-primary" href="#demos">Interactive Demos ↓</a>
+        <a class="btn-secondary" href="https://github.com/louisonthorens?tab=repositories" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn-secondary" href="https://scholar.google.com/citations?user=1SMFXOMAAAAJ&amp;hl=en" target="_blank" rel="noopener">Google Scholar</a>
+        <a class="btn-secondary" href="mailto:l.thorens@northeastern.edu">Email</a>
+        <!-- Add your CV PDF or LinkedIn here when ready:
+        <a class="btn-secondary" href="CV_Louison_Thorens.pdf" target="_blank" rel="noopener">CV (PDF)</a>
+        <a class="btn-secondary" href="https://www.linkedin.com/in/YOUR-HANDLE/" target="_blank" rel="noopener">LinkedIn</a>
+        -->
+      </div>
     </div>
     <div class="portrait">
       <img src="portrait.png" alt="Louison Thorens">
@@ -346,8 +421,48 @@ footer{
   </div>
 
   <!-- =========================================================== -->
+  <section id="demos">
+    <h2>Interactive Simulations</h2>
+    <hr class="rule">
+
+    <div class="demo-card reveal">
+      <a class="demo-thumb" href="squishy-eye/" aria-label="Launch Squishy Eye simulation">
+        <svg viewBox="0 0 240 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Squishy Eye soft-body tonometry preview">
+          <rect width="240" height="180" fill="#231f20"/>
+          <!-- Deformed sclera polygon -->
+          <path d="M 140 34 C 173 34 196 58 196 90 C 196 122 173 146 140 146 C 110 146 92 126 90 104 C 98 98 102 94 102 90 C 102 86 98 82 90 76 C 92 54 110 34 140 34 Z" fill="#f7ece8" stroke="rgba(180,120,115,0.65)" stroke-width="3"/>
+          <!-- Subtle iris + pupil -->
+          <circle cx="132" cy="90" r="23" fill="#4d7c6f" stroke="#2d4f46" stroke-width="2"/>
+          <circle cx="132" cy="90" r="11" fill="#111"/>
+          <circle cx="125" cy="83" r="4.5" fill="rgba(255,255,255,0.85)"/>
+          <!-- Contact glow -->
+          <circle cx="98" cy="90" r="10" fill="rgba(140,225,255,0.28)"/>
+          <!-- White tonometer probe -->
+          <rect x="34" y="85.5" width="16" height="9" rx="3" fill="#dce2e8" stroke="#141416" stroke-width="1"/>
+          <line x1="50" y1="90" x2="90" y2="90" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+          <polygon points="97,90 87,84.5 89.5,90 87,95.5" fill="#ffffff" stroke="#141416" stroke-width="0.9"/>
+        </svg>
+      </a>
+      <div class="demo-body">
+        <div class="badge-live">Live Browser Demo · MATLAB + JS</div>
+        <h3>Squishy Eye — Soft-Body Tonometry</h3>
+        <p>
+          Real-time 2D soft-body model of an eyeball indented by a single-point tonometer probe.
+          Circularity emerges purely from the balance between <strong>internal area pressure</strong>
+          and <strong>surface-tension springs</strong>, with live equation &amp; node overlays.
+        </p>
+        <div class="project-links">
+          <a class="pill pill-accent" href="squishy-eye/">Try Live Demo →</a>
+          <a class="pill" href="https://github.com/louisonthorens/louisonthorens.github.io/blob/main/squishy-eye/squishy_eye.m" target="_blank" rel="noopener">MATLAB Code</a>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- =========================================================== -->
   <section id="work">
-    <h2>Work</h2>
+    <h2>Selected Research</h2>
     <hr class="rule">
 
     <!-- ---------- microtubules ---------- -->
@@ -355,19 +470,18 @@ footer{
       <a class="fig-link" href="https://doi.org/10.64898/2026.09.28.755114" target="_blank" rel="noopener">
         <div class="fig" data-cue="Read the preprint →">
           <img src="MT.jpg" alt="Microtubules in a Drosophila sensory neuron">
-          <!-- microtubules.png -->
         </div>
       </a>
       <div class="project-body">
         <p class="kicker">Mechanobiology · Northeastern University</p>
         <h3>Cell geometry shapes the cytoskeleton</h3>
         <p>
-  Using live imaging, deep-learning analysis and physical modelling in
-  <em>Drosophila</em> sensory neurons, we showed that microtubule dynamics is
-  constrained by the dendrite itself, with filament length and density following
-  local branch geometry. <strong>On short timescales, the cell shapes the
-  cytoskeleton.</strong>
-</p>
+          Using live imaging, deep-learning analysis and physical modelling in
+          <em>Drosophila</em> sensory neurons, we showed that microtubule dynamics is
+          constrained by the dendrite itself, with filament length and density following
+          local branch geometry. <strong>On short timescales, the cell shapes the
+          cytoskeleton.</strong>
+        </p>
         <div class="project-links">
           <a class="pill" href="https://doi.org/10.64898/2026.09.28.755114" target="_blank" rel="noopener">bioRxiv 2026</a>
         </div>
@@ -379,20 +493,19 @@ footer{
       <a class="fig-link" href="https://arxiv.org/abs/2609.04538" target="_blank" rel="noopener">
         <div class="fig" data-cue="Read the preprint →">
           <img src="DNA.gif" alt="Single DNA molecule stretching in a microfluidic cross-slot">
-          <!-- dna.png -->
         </div>
       </a>
       <div class="project-body">
         <p class="kicker">Complex fluids · Tufts University</p>
         <h3>Single-molecule conformation in viscoelastic flow</h3>
         <p>
-  Polymers in flow unravel from coils, and identical chains follow strikingly different
-  paths through that transition. Tracking individual DNA molecules in microfluidic
-  viscoelastic flows, <strong>we find that a polymer's conformation depends on the
-  deformation it has accumulated along its path, not only on the flow it currently
-  occupies.</strong> Relaxation is anisotropic: chains unfold slowly along their length
-  but relax much faster across it.
-</p>
+          Polymers in flow unravel from coils, and identical chains follow strikingly different
+          paths through that transition. Tracking individual DNA molecules in microfluidic
+          viscoelastic flows, <strong>we find that a polymer's conformation depends on the
+          deformation it has accumulated along its path, not only on the flow it currently
+          occupies.</strong> Relaxation is anisotropic: chains unfold slowly along their length
+          but relax much faster across it.
+        </p>
         <div class="project-links">
           <a class="pill" href="https://arxiv.org/abs/2609.04538" target="_blank" rel="noopener">arXiv 2026</a>
         </div>
@@ -410,12 +523,11 @@ footer{
         <p class="kicker">Porous media flow · PoreLab, University of Oslo</p>
         <h3>Capillary bulldozing during slow drainage</h3>
         <p>
-          <p>
-    When a liquid–air interface recedes through an immersed granular bed, it
-    reorganises the grains ahead of it, producing dunes and plugs.
-    <strong>We characterised this instability and identified the competition between
-    inter-grain friction and surface tension that sets its onset.</strong>
-  </p>
+          When a liquid–air interface recedes through an immersed granular bed, it
+          reorganises the grains ahead of it, producing dunes and plugs.
+          <strong>We characterised this instability and identified the competition between
+          inter-grain friction and surface tension that sets its onset.</strong>
+        </p>
         <div class="project-links">
           <a class="pill" href="https://doi.org/10.1039/d3sm00717k" target="_blank" rel="noopener">Soft Matter 2023</a>
         </div>
@@ -433,12 +545,12 @@ footer{
         <p class="kicker">Granular matter · ENS de Lyon &amp; PoreLab</p>
         <h3>Magnetic Janssen effect</h3>
         <p>
-  Grains in a container do not behave like a liquid: wall friction diverts the
-  weight sideways and the apparent mass saturates. <strong>We showed that this
-  redistribution can be controlled from outside</strong>, using ferromagnetic grains
-  in an applied magnetic field to generate a radial wall force whose magnitude and sign are
-  set by the field.
-</p>
+          Grains in a container do not behave like a liquid: wall friction diverts the
+          weight sideways and the apparent mass saturates. <strong>We showed that this
+          redistribution can be controlled from outside</strong>, using ferromagnetic grains
+          in an applied magnetic field to generate a radial wall force whose magnitude and sign are
+          set by the field.
+        </p>
         <div class="project-links">
           <a class="pill" href="https://doi.org/10.1038/s41467-021-22722-y" target="_blank" rel="noopener">Nat. Commun. 2021</a>
           <a class="pill" href="https://doi.org/10.1039/d6sm00069j" target="_blank" rel="noopener">Soft Matter 2026</a>
